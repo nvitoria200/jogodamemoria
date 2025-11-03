@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Jogo de Memória Educativo</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      text-align: center;
+      background: linear-gradient(to right, #e0f7fa, #f1f8e9);
+      margin: 0;
+      padding: 0;
+    }
+
+    h1 {
+      margin-top: 30px;
+      font-size: 2em;
+      color: #00796b;
+    }
+
+    h2 {
+      color: #388e3c;
+      margin-bottom: 10px;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 15px;
+      justify-content: center;
+      margin: 20px auto;
+      max-width: 600px;
+    }
+
+    .card {
+      width: 100px;
+      height: 100px;
+      background-color: #eeeeee;
+      border-radius: 12px;
+      cursor: pointer;
+      background-size: cover;
+      background-position: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .card:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      background-color: #00796b;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+      margin-bottom: 30px;
+    }
+
+    button:hover {
+      background-color: #004d40;
+    }
+
+    #mensagem {
+      font-size: 18px;
+      color: #5d4037;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🧠 Jogo de Memória</h1>
+  <h2 id="fase-titulo">Fase 1: Trânsito</h2>
+  <div id="mensagem"></div>
+  <div id="game-board" class="board"></div>
+  <button onclick="proximaFase()">Próxima Fase</button>
+
+  <script>
+    const fases = [
+      {
+        titulo: "Fase 1: Shopping ",
+        imagens: [
+          "https://static.vecteezy.com/ti/vetor-gratis/p1/173018-free-shopping-shopping-center-vetor.jpg",
+          "https://static.vecteezy.com/ti/vetor-gratis/p1/173018-free-shopping-shopping-center-vetor.jpg",
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4dC1YsDZlTB852Ne9pyc-JbcD_4DkTCfS5A&s",
+          "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4dC1YsDZlTB852Ne9pyc-JbcD_4DkTCfS5A&s",
+          "https://img.freepik.com/vetores-gratis/pessoas-as-compras-com-sacolas_24908-56768.jpg",
+          "https://img.freepik.com/vetores-gratis/pessoas-as-compras-com-sacolas_24908-56768.jpg",
+          "https://cdn-icons-png.flaticon.com/512/743/743007.png",
+          "https://cdn-icons-png.flaticon.com/512/743/743007.png"
+        ]
+      },
+      {
+        titulo: "Fase 2: Comida Saudável",
+        imagens: [
+          "https://cdn-icons-png.flaticon.com/512/415/415733.png",
+          "https://cdn-icons-png.flaticon.com/512/415/415733.png",
+          "https://cdn-icons-png.flaticon.com/512/590/590685.png",
+          "https://cdn-icons-png.flaticon.com/512/590/590685.png",
+          "https://cdn-icons-png.flaticon.com/512/590/590686.png",
+          "https://cdn-icons-png.flaticon.com/512/590/590686.png",
+          "https://cdn-icons-png.flaticon.com/512/590/590682.png",
+          "https://cdn-icons-png.flaticon.com/512/590/590682.png"
+        ]
+      },
+      {
+        titulo: "Fase 3: Aeroporto",
+        imagens: [
+          "https://images.vexels.com/media/users/3/149261/raw/dbd0e0a0ade33fa432024c4f1602e1ea-ilustracao-de-instalacao-plana-de-aeroporto.jpg",
+          "https://images.vexels.com/media/users/3/149261/raw/dbd0e0a0ade33fa432024c4f1602e1ea-ilustracao-de-instalacao-plana-de-aeroporto.jpg",
+          "https://cdn-icons-png.flaticon.com/512/1048/1048954.png",
+          "https://cdn-icons-png.flaticon.com/512/1048/1048954.png",
+          "https://cdn-icons-png.flaticon.com/512/1048/1048955.png",
+          "https://cdn-icons-png.flaticon.com/512/1048/1048955.png",
+          "https://images.vexels.com/media/users/3/150145/raw/e01568570d82dc2836921d894841c784-homem-na-ilustracao-do-terminal-do-aeroporto.jpg",
+          "https://images.vexels.com/media/users/3/150145/raw/e01568570d82dc2836921d894841c784-homem-na-ilustracao-do-terminal-do-aeroporto.jpg"
+        ]
+      }
+    ];
+
+    let faseAtual = 0;
+    let cartasViradas = [];
+    let cartasEncontradas = 0;
+
+    function embaralhar(array) {
+      return array.sort(() => Math.random() - 0.5);
+    }
+
+    function carregarFase() {
+      const fase = fases[faseAtual];
+      document.getElementById("fase-titulo").innerText = fase.titulo;
+      document.getElementById("mensagem").innerText = "Encontre todos os pares!";
+      const board = document.getElementById("game-board");
+      board.innerHTML = "";
+      cartasViradas = [];
+      cartasEncontradas = 0;
+
+      const imagens = embaralhar([...fase.imagens]);
+
+      imagens.forEach((imgSrc) => {
+        const card = document.createElement("div");
+        card.classList.add("card");
+        card.dataset.img = imgSrc;
+        card.style.backgroundImage = "url('')";
+
+        card.addEventListener("click", () => virarCarta(card));
+        board.appendChild(card);
+      });
+    }
+
+    function virarCarta(card) {
+      if (cartasViradas.length < 2 && card.style.backgroundImage === 'url("")') {
+        card.style.backgroundImage = `url('${card.dataset.img}')`;
+        cartasViradas.push(card);
+
+        if (cartasViradas.length === 2) {
+          setTimeout(verificarPar, 800);
+        }
+      }
+    }
+
+    function verificarPar() {
+      const [c1, c2] = cartasViradas;
+      if (c1.dataset.img === c2.dataset.img) {
+        cartasEncontradas += 2;
+        document.getElementById("mensagem").innerText = "Boa! Você encontrou um par!";
+      } else {
+        c1.style.backgroundImage = "url('')";
+        c2.style.backgroundImage = "url('')";
+        document.getElementById("mensagem").innerText = "Tente novamente!";
+      }
+      cartasViradas = [];
+
+      if (cartasEncontradas === fases[faseAtual].imagens.length) {
+        document.getElementById("mensagem").innerText = "🎉 Parabéns! Você completou a fase!";
+      }
+    }
+
+    function proximaFase() {
+      if (faseAtual < fases.length - 1) {
+        faseAtual++;
+        carregarFase();
+      } else {
+        document.getElementById("mensagem").innerText = "🏆 Você completou todas as fases! Muito bem!";
+      }
+    }
+
+    carregarFase();
+    
+  </script>
+</body>
+</html>
